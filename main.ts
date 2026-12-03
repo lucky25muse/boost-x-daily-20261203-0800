@@ -1,58 +1,78 @@
-// Entry program for make.fun bounty boost-x-daily-20261203-0800.
-//
-// The entry is the list of X post addresses in POSTS.json beside this file.
-// This program checks that list has the shape the bounty accepts and then
-// copies it unchanged into the output directory. It runs twice in the
-// sandbox and must emit identical bytes both times, so it reads nothing
-// from the clock, from randomness, or from the network.
-
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const botDir = process.env.MAKEFUN_BOT_DIR ?? ".";
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+// Locate the manifest that lists the quote posts for this bounty entry.
+const botDir: string = process.env.MAKEFUN_BOT_DIR ?? ".";
+const manifestPath: string = join(botDir, "POSTS.json");
+const rawText: string = readFileSync(manifestPath, "utf8");
 
-const raw = readFileSync(join(botDir, "POSTS.json"), "utf8");
-const parsed: unknown = JSON.parse(raw);
+// The file must be valid JSON describing an object with a posts list.
+let parsed: unknown;
+try {
+  parsed = JSON.parse(rawText);
+} catch {
+  throw new Error("POSTS.json does not contain valid JSON");
+}
 
-if (typeof parsed !== "object" || parsed === null || !("posts" in parsed)) {
-  throw new Error('POSTS.json must look like {"posts": [...]}');
+if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+  throw new Error("POSTS.json must contain a JSON object");
 }
-const posts = (parsed as { posts: unknown }).posts;
-if (!Array.isArray(posts) || posts.some((p) => typeof p !== "string")) {
-  throw new Error("POSTS.json posts must be a list of address strings");
+
+const postsValue: unknown = (parsed as Record<string, unknown>).posts;
+if (!Array.isArray(postsValue)) {
+  throw new Error("POSTS.json must provide a posts array");
 }
+
+for (const item of postsValue) {
+  if (typeof item !== "string") {
+    throw new Error("Every entry in posts must be a string");
+  }
+}
+const posts: string[] = postsValue as string[];
+
+// The bounty accepts at most four quote posts per entry.
 if (posts.length > 4) {
-  throw new Error(`POSTS.json names ${posts.length} posts; at most 4 are taken`);
+  throw new Error("At most four posts may be listed");
 }
 
-// Accept only address forms the house reads: x.com or twitter.com (www. or
-// mobile. allowed), /<handle>/status/<digits> or /i/web/status/<digits>,
-// with any query or fragment ignored. Every post must come from one X
-// account and no post id may repeat, so a typo fails here, not at the gate.
-const ADDRESS =
-  /^https:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/(?:([A-Za-z0-9_]{1,15})\/status|i\/web\/status)\/(\d+)(?:[?#].*)?$/;
+// Each address must point at an X post, either via a handle or the generic web path.
+const addressPattern =
+  /^https:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/(?:([A-Za-z0-9_]{1,15})\/status|i\/web\/status)\/([0-9]+)(?:[?#].*)?$/i;
+
+let sharedHandle: string | null = null;
 const seenIds = new Set<string>();
-let handle: string | null = null;
-for (const address of posts as string[]) {
-  const m = ADDRESS.exec(address.trim());
-  if (!m) {
-    throw new Error(`not an X post address the house reads: ${address}`);
+
+for (const address of posts) {
+  // Reject empty entries outright instead of letting them fail the pattern vaguely.
+  const trimmed: string = address.trim();
+  if (trimmed.length === 0) {
+    throw new Error("Post addresses must not be blank or whitespace only");
   }
-  const postHandle = m[1] ?? null;
-  const postId = m[2];
-  if (seenIds.has(postId)) {
-    throw new Error(`post ${postId} is named twice`);
+  const match = addressPattern.exec(trimmed);
+  if (match === null) {
+    throw new Error(`Unsupported post address: ${trimmed}`);
   }
-  seenIds.add(postId);
-  if (postHandle !== null) {
-    if (handle === null) {
-      handle = postHandle.toLowerCase();
-    } else if (handle !== postHandle.toLowerCase()) {
-      throw new Error("posts must all come from one X account");
+  const handle: string | undefined = match[1];
+  const postId: string = match[2] as string;
+
+  // A single author must own every handled address in the list.
+  if (handle !== undefined) {
+    const lowered = handle.toLowerCase();
+    if (sharedHandle === null) {
+      sharedHandle = lowered;
+    } else if (sharedHandle !== lowered) {
+      throw new Error("All handled post addresses must share one handle");
     }
   }
+
+  // The same post may not be submitted twice.
+  if (seenIds.has(postId)) {
+    throw new Error(`Duplicate post id: ${postId}`);
+  }
+  seenIds.add(postId);
 }
 
-mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "POSTS.json"), raw);
+// Validation passed, so hand the untouched manifest to the output folder.
+const outputDir: string = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+mkdirSync(outputDir, { recursive: true });
+writeFileSync(join(outputDir, "POSTS.json"), rawText, "utf8");

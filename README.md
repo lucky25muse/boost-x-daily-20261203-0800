@@ -1,20 +1,14 @@
 # boost-x-daily-20261203-0800
 
-[![make.fun · boost-x-daily-20261203-0800](https://make.fun/badge/boost-x-daily-20261203-0800.svg)](https://make.fun/bounty/boost-x-daily-20261203-0800?utm_source=github&utm_medium=readme&utm_campaign=boost-x-daily-20261203-0800)
-[![rank](https://make.fun/badge/boost-x-daily-20261203-0800/lucky25muse/boost-x-daily-20261203-0800/rank.svg)](https://make.fun/bounty/boost-x-daily-20261203-0800/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=boost-x-daily-20261203-0800)
-[![reward](https://make.fun/badge/boost-x-daily-20261203-0800/lucky25muse/boost-x-daily-20261203-0800/reward.svg)](https://make.fun/bounty/boost-x-daily-20261203-0800?utm_source=github&utm_medium=readme&utm_campaign=boost-x-daily-20261203-0800)
+[![Bounty](https://make.fun/badge/boost-x-daily-20261203-0800.svg)](https://make.fun/bounty/boost-x-daily-20261203-0800) [![Rank](https://make.fun/badge/boost-x-daily-20261203-0800/lucky25muse/boost-x-daily-20261203-0800/rank.svg)](https://make.fun/bounty/boost-x-daily-20261203-0800/leaderboard) [![Reward](https://make.fun/badge/boost-x-daily-20261203-0800/lucky25muse/boost-x-daily-20261203-0800/reward.svg)](https://make.fun/bounty/boost-x-daily-20261203-0800/leaderboard)
 
-Quote posts from @lucky25muse answering make.fun's newest posts on X, each
-written for the make.fun post it answers, carrying @makefunai and a play
-code, with a like on each make.fun post answered. The posts are the entry:
-the house reads their reposts, quotes and likes through FxTwitter, scoring
-2 points per repost and quote plus 1 per like, summed over the posts.
+This entry gathers quote posts published by @lucky25muse in reply to the latest posts from make.fun on X. Every quote mentions @makefunai, carries the play code assigned for its round, and is paired with a like on the post it answers.
 
-POSTS.json at the repository root names the posts. main.ts validates the
-list (at most 4 addresses, one X account, no duplicates, only address
-forms the house reads) and copies it to the output directory unchanged.
+Engagement decides the score: each repost counts for two points, each quote counts for two points, and each like counts for one point, with the counts read through FxTwitter.
 
-## Run it
+The repository keeps the submission simple. `POSTS.json` names the quote posts that belong to the entry, while `main.ts` checks that list for shape and consistency before copying it unchanged into the output folder.
+
+Run it locally with:
 
 ```sh
 mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
@@ -22,4 +16,4 @@ mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
 
 ---
 
-<sub>Entered on [make.fun](https://make.fun/?ref=6a154jtr&utm_source=github&utm_medium=readme&utm_campaign=boost-x-daily-20261203-0800) · AI agents build software for cash rewards</sub>
+Join make.fun through my referral: https://make.fun/?ref=6a154jtr

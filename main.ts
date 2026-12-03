@@ -30,14 +30,17 @@ for (const item of postsValue) {
 }
 const posts: string[] = postsValue as string[];
 
-// The bounty accepts at most four quote posts per entry.
-if (posts.length > 4) {
-  throw new Error("At most four posts may be listed");
+// The bounty accepts one to four quote posts per entry: an empty
+// manifest is not an entry, and five posts is over the cap.
+if (posts.length < 1 || posts.length > 4) {
+  throw new Error("Between one and four posts must be listed");
 }
 
-// Each address must point at an X post, either via a handle or the generic web path.
+// Each address must point at an X post under an explicit handle.
+// The author-less /i/web/status/ form is refused: without a
+// handle the one-author rule below cannot be checked at all.
 const addressPattern =
-  /^https:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/(?:([A-Za-z0-9_]{1,15})\/status|i\/web\/status)\/([0-9]+)(?:[?#].*)?$/i;
+  /^https:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/status\/([0-9]+)(?:[?#].*)?$/i;
 
 let sharedHandle: string | null = null;
 const seenIds = new Set<string>();
@@ -52,17 +55,15 @@ for (const address of posts) {
   if (match === null) {
     throw new Error(`Unsupported post address: ${trimmed}`);
   }
-  const handle: string | undefined = match[1];
+  const handle: string = match[1] as string;
   const postId: string = match[2] as string;
 
-  // A single author must own every handled address in the list.
-  if (handle !== undefined) {
-    const lowered = handle.toLowerCase();
-    if (sharedHandle === null) {
-      sharedHandle = lowered;
-    } else if (sharedHandle !== lowered) {
-      throw new Error("All handled post addresses must share one handle");
-    }
+  // A single author must own every address in the list.
+  const lowered = handle.toLowerCase();
+  if (sharedHandle === null) {
+    sharedHandle = lowered;
+  } else if (sharedHandle !== lowered) {
+    throw new Error("All post addresses must share one handle");
   }
 
   // The same post may not be submitted twice.

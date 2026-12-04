@@ -54,4 +54,9 @@ assert.ok(!run({ posts: ["  "] }).ok, "blank address refused");
 assert.ok(!run("{not json").ok, "malformed JSON refused");
 console.log("PASS mixed authors, duplicates, blanks, malformed JSON refused");
 
+assert.ok(!run({ posts: [post("lucky25muse", "0111")] }).ok, "zero-padded post id refused");
+assert.ok(!run({ posts: [post("lucky25muse", 111), post("lucky25muse", "0111")] }).ok, "padded duplicate cannot dodge the duplicate check");
+assert.ok(!run({ posts: [post("lucky25muse", 0)] }).ok, "zero post id refused");
+console.log("PASS non-canonical post ids refused");
+
 console.log("ALL VALIDATE TESTS PASS");

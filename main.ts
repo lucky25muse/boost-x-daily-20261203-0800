@@ -58,6 +58,13 @@ for (const address of posts) {
   const handle: string = match[1] as string;
   const postId: string = match[2] as string;
 
+  // X status IDs are canonical decimals with no leading zeros; a
+  // padded ID like "00111" would otherwise dodge the duplicate
+  // check below while naming the same post as "111".
+  if (postId === "0" || (postId.length > 1 && postId.startsWith("0"))) {
+    throw new Error(`Non-canonical post id: ${postId}`);
+  }
+
   // A single author must own every address in the list.
   const lowered = handle.toLowerCase();
   if (sharedHandle === null) {
